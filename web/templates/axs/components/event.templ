@@ -17,12 +17,28 @@ templ EventList(projectName string) {
 		$data.source.addEventListener('container', (e) => {
 			$dispatch('container', e.data);
 		});
+		$data.source.addEventListener('image', (e) => {
+			$dispatch('image', e.data);
+		});
+		$data.source.addEventListener('builder', (e) => {
+			$dispatch('builder', e.data);
+		});
 		$data.source.onmessage = (e) => {
 			$dispatch('message', e.data);
 		};
     `, projectName) }
 		id="event-list"
 		@container.window="
+			const template = document.createElement('template');
+			template.innerHTML = $event.detail.trim();
+			$el.append(template.content);
+		"
+		@image.window="
+			const template = document.createElement('template');
+			template.innerHTML = $event.detail.trim();
+			$el.append(template.content);
+		"
+		@builder.window="
 			const template = document.createElement('template');
 			template.innerHTML = $event.detail.trim();
 			$el.append(template.content);

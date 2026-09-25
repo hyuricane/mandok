@@ -62,7 +62,7 @@ func processTasks() {
 
 func _handlePull(pr ImagePullRequest) error {
 	ctx := context.Background()
-	err := PullImage(ctx, pr.Image)
+	err := PullImageWithProgress(ctx, pr.ProjectDir, pr.Service, pr.Image, handleImagePullProgress)
 	return err
 }
 

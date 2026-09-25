@@ -2,26 +2,29 @@ package compose
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"time"
 
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/distribution/reference"
 	"github.com/docker/compose/v2/pkg/api"
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/registry"
+	"github.com/docker/docker/pkg/jsonmessage"
 	"github.com/labstack/gommon/log"
 )
 
-// type ImagePullProgress struct {
-// 	ProjectDir string  `json:"projectDir"`
-// 	Service    string  `json:"service"`
-// 	Image      string  `json:"image"`
-// 	Status     string  `json:"status"`  // "Downloading", "Extracting", "Complete"
-// 	Current    int64   `json:"current"` // Total downloaded bytes across layers
-// 	Total      int64   `json:"total"`   // Total image size across layers
-// 	Percent    float64 `json:"percent"` // 0 - 100%
-// 	Layer      string  `json:"layer"`   // Active layer ID
-// }
+type ImagePullProgress struct {
+	ProjectDir string  `json:"projectDir"`
+	Service    string  `json:"service"`
+	Image      string  `json:"image"`
+	Status     string  `json:"status"`  // "Downloading", "Extracting", "Complete"
+	Current    int64   `json:"current"` // Total downloaded bytes across layers
+	Total      int64   `json:"total"`   // Total image size across layers
+	Percent    float64 `json:"percent"` // 0 - 100%
+	Layer      string  `json:"layer"`   // Active layer ID
+}
 
 func StartProject(projectDir string, forceRecreate bool, pull bool, services ...string) error {
 	ctx := context.Background()
@@ -117,93 +120,129 @@ func ImageNeedPull(ctx context.Context, imageName string, forcePull bool) (bool,
 	return false, nil
 }
 
-// func PullImageWithProgress(ctx context.Context, projectDir string, imageName string, progressFunc func(ImagePullProgress)) error {
-// 	out, err := _dockerClient.ImagePull(ctx, imageName, image.PullOptions{})
-// 	if err != nil {
-// 		return err
-// 	}
-// 	defer out.Close()
-// 	if progressFunc == nil {
-// 		return nil
-// 	}
+func handleImagePullProgress(progress ImagePullProgress) {
+	PublishProjectEvent(progress.ProjectDir, DockerComposeEvent{
+		Type:    "image",
+		Action:  progress.Status,
+		Service: progress.Service,
+		Time:    time.Now().Format(time.RFC3339),
+		ID:      progress.Layer,
+		attributes: attributes{
+			Name:    progress.Image,
+			Current: progress.Current,
+			Total:   progress.Total,
+			Percent: progress.Percent,
+		},
+	})
+}
 
-// 	jm := jsonmessage.JSONMessage{}
-// 	decoder := json.NewDecoder(out)
-// 	layers := make(map[string]struct{ Current, Total int64 })
-// 	for {
-// 		if err := decoder.Decode(&jm); err != nil {
-// 			if err == io.EOF {
-// 				break
-// 			}
-// 			return err
-// 		}
-// 		if jm.ID != "" && jm.Progress != nil {
-// 			layers[jm.ID] = struct{ Current, Total int64 }{
-// 				Current: jm.Progress.Current,
-// 				Total:   jm.Progress.Total,
-// 			}
+func openPullImageStream(ctx context.Context, ref string) (io.ReadCloser, error) {
+	// Try without auth first
+	reader, err := _dockerClient.ImagePull(ctx, ref, image.PullOptions{})
+	if err == nil {
+		return reader, nil
+	}
 
-// 			var sumCurrent, sumTotal int64
-// 			for _, l := range layers {
-// 				sumCurrent += l.Current
-// 				sumTotal += l.Total
-// 			}
+	// If err, attempt to authenticate based on registry hostname
+	parsedRef, refErr := reference.ParseNamed(ref)
+	if refErr != nil {
+		log.Printf("[DEBUG] urlErr: %v", refErr)
+		return nil, err
+	}
 
-// 			var percent float64
-// 			if sumTotal > 0 {
-// 				percent = float64(sumCurrent) / float64(sumTotal) * 100.0
-// 			}
-
-// 			progressFunc(ImagePullProgress{
-// 				ProjectDir: projectDir,
-// 				Image:      imageName,
-// 				Status:     jm.Status,
-// 				Current:    sumCurrent,
-// 				Total:      sumTotal,
-// 				Percent:    percent,
-// 				Layer:      jm.ID,
-// 			})
-// 		}
-// 	}
-// 	return nil
-// }
-
-// func handleImagePullProgress(progress ImagePullProgress) {
-// 	// TODO: push pull image progress to project sse event at
-// }
-
-func PullImage(ctx context.Context, ref string) error {
-	var err error
-	var reader io.ReadCloser
-	// try no auth
-	reader, err = _dockerClient.ImagePull(ctx, ref, image.PullOptions{})
-	if err != nil {
-		// if err is unauthorized try with auths
-		parsedRef, refErr := reference.ParseNamed(ref)
-		if refErr != nil {
-			log.Printf("[DEBUG] urlErr: %v", refErr)
-			return err
-		}
-
-		registryHost := reference.Domain(parsedRef)
-		// try with auths
-		if auths := registryAuthsFromEnv(registryHost); len(auths) > 0 {
-			for _, auth := range auths {
-				registryAuth, err := registry.EncodeAuthConfig(auth)
-				reader, err = _dockerClient.ImagePull(ctx, ref, image.PullOptions{
-					RegistryAuth: registryAuth,
-				})
-				if err == nil {
-					defer reader.Close()
-					return nil
-				}
+	registryHost := reference.Domain(parsedRef)
+	if auths := registryAuthsFromEnv(registryHost); len(auths) > 0 {
+		for _, auth := range auths {
+			registryAuth, encErr := registry.EncodeAuthConfig(auth)
+			if encErr != nil {
+				continue
+			}
+			r, pErr := _dockerClient.ImagePull(ctx, ref, image.PullOptions{
+				RegistryAuth: registryAuth,
+			})
+			if pErr == nil {
+				return r, nil
 			}
 		}
-		if err != nil {
-			return err
-		}
+	}
+	return nil, err
+}
+
+func PullImageWithProgress(ctx context.Context, projectDir string, service string, imageName string, progressFunc func(ImagePullProgress)) error {
+	reader, err := openPullImageStream(ctx, imageName)
+	if err != nil {
+		return err
 	}
 	defer reader.Close()
-	_, err = io.Copy(io.Discard, reader) // consume stream until EOF
+
+	if progressFunc == nil {
+		_, err = io.Copy(io.Discard, reader)
+		return err
+	}
+
+	decoder := json.NewDecoder(reader)
+	layers := make(map[string]struct{ Current, Total int64 })
+
+	for {
+		var jm jsonmessage.JSONMessage
+		if err := decoder.Decode(&jm); err != nil {
+			if err == io.EOF {
+				break
+			}
+			return err
+		}
+
+		if jm.Error != nil {
+			return jm.Error
+		}
+
+		if jm.ID != "" && jm.Progress != nil {
+			layers[jm.ID] = struct{ Current, Total int64 }{
+				Current: jm.Progress.Current,
+				Total:   jm.Progress.Total,
+			}
+
+			var sumCurrent, sumTotal int64
+			for _, l := range layers {
+				sumCurrent += l.Current
+				sumTotal += l.Total
+			}
+
+			var percent float64
+			if sumTotal > 0 {
+				percent = float64(sumCurrent) / float64(sumTotal) * 100.0
+			}
+
+			progressFunc(ImagePullProgress{
+				ProjectDir: projectDir,
+				Service:    service,
+				Image:      imageName,
+				Status:     jm.Status,
+				Current:    sumCurrent,
+				Total:      sumTotal,
+				Percent:    percent,
+				Layer:      jm.ID,
+			})
+		} else if jm.Status != "" {
+			progressFunc(ImagePullProgress{
+				ProjectDir: projectDir,
+				Service:    service,
+				Image:      imageName,
+				Status:     jm.Status,
+				Layer:      jm.ID,
+			})
+		}
+	}
+	return nil
+}
+
+func PullImage(ctx context.Context, ref string) error {
+	reader, err := openPullImageStream(ctx, ref)
+	if err != nil {
+		return err
+	}
+	defer reader.Close()
+	_, err = io.Copy(io.Discard, reader)
 	return err
 }
+
