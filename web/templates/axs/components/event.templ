@@ -2,16 +2,68 @@ package components
 
 import (
 	"fmt"
+	"strings"
+
 	"inovasiriset.co.id/docker/manager/app/lib/compose"
 )
 
+func eventElementID(event compose.DockerComposeEvent) string {
+	if event.Type != "image" && event.Type != "builder" {
+		return ""
+	}
+	key := event.Service
+	if key == "" {
+		key = event.Name
+	}
+	if key == "" {
+		return ""
+	}
+	cleanKey := strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			return r
+		}
+		return '-'
+	}, key)
+	return fmt.Sprintf("event-%s-%s", event.Type, cleanKey)
+}
+
 templ Event(event compose.DockerComposeEvent) {
-	<li x-init="setTimeout(() => $el.remove(), 3000)" class="event">{ event.Action } { event.Service } { event.Name }</li>
+	{{ elID := eventElementID(event) }}
+	<li
+		if elID != "" {
+			id={ elID }
+		}
+		x-init="setTimeout(() => $el.remove(), 3000)"
+		class="event"
+	>
+		if event.Percent > 0 {
+			{ fmt.Sprintf("%s %s %s (%.0f%%)", event.Action, event.Service, event.Name, event.Percent) }
+		} else {
+			{ event.Action } { event.Service } { event.Name }
+		}
+	</li>
 }
 
 templ EventList(projectName string) {
 	<ul
-		x-data="{ source: null, destroy: () => { $data.source?.close() } }"
+		x-data="{
+			source: null,
+			destroy: () => { $data.source?.close() },
+			appendOrReplace: (html) => {
+				const template = document.createElement('template');
+				template.innerHTML = html.trim();
+				const newEl = template.content.firstElementChild;
+				if (!newEl) return;
+				if (newEl.id) {
+					const existing = document.getElementById(newEl.id);
+					if (existing) {
+						existing.replaceWith(newEl);
+						return;
+					}
+				}
+				$el.append(template.content);
+			}
+		}"
 		x-init={ fmt.Sprintf(`
 		$data.source = new EventSource('/ax/project/%s/events');
 		$data.source.addEventListener('container', (e) => {
@@ -33,16 +85,8 @@ templ EventList(projectName string) {
 			template.innerHTML = $event.detail.trim();
 			$el.append(template.content);
 		"
-		@image.window="
-			const template = document.createElement('template');
-			template.innerHTML = $event.detail.trim();
-			$el.append(template.content);
-		"
-		@builder.window="
-			const template = document.createElement('template');
-			template.innerHTML = $event.detail.trim();
-			$el.append(template.content);
-		"
+		@image.window="$data.appendOrReplace($event.detail)"
+		@builder.window="$data.appendOrReplace($event.detail)"
 		@message.window="
 			const template = document.createElement('template');
 			template.innerHTML = $event.detail.trim();
@@ -51,3 +95,4 @@ templ EventList(projectName string) {
 		class="fixed inset-0 opacity-50 pointer-events-none z-10 p-4"
 	></ul>
 }
+
