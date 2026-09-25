@@ -114,6 +114,15 @@ func SubscribeProjectEvents(projectRef string, ch chan DockerComposeEvent) func(
 	return globalEventBus.Subscribe(projectRef, ch)
 }
 
+// RefreshProjectStatus triggers an updateStatus event for the project listeners.
+func RefreshProjectStatus(projectRef string) {
+	PublishProjectEvent(projectRef, DockerComposeEvent{
+		Type:   "updateStatus",
+		Action: "updateStatus",
+		Time:   time.Now().Format(time.RFC3339),
+	})
+}
+
 // NewImagePullEvent creates an image pull progress or status event.
 func NewImagePullEvent(service, imageName, action string, current, total int64, percent float64) DockerComposeEvent {
 	return DockerComposeEvent{

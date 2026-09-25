@@ -74,6 +74,7 @@ func _handleUp(upr string) error {
 	}
 	defer func() {
 		delete(upRequests, upr)
+		RefreshProjectStatus(upr)
 		// TODO: we should handle memory leak for uncleaned gc
 	}()
 

@@ -64,7 +64,11 @@ templ contentProject(projectName string, err error) {
 			class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
 		>Edit</a>
 	</div>
-	<div id="project-status" x-init={ fmt.Sprintf("$ajax('/ax/project/%s/status')", projectName) }></div>
+	<div
+		id="project-status"
+		x-init={ fmt.Sprintf("$ajax('/ax/project/%s/status')", projectName) }
+		@update-status.window={ fmt.Sprintf("$ajax('/ax/project/%s/status')", projectName) }
+	></div>
 	<div id="project-envs" x-init={ fmt.Sprintf("$ajax('/ax/project/%s/envs')", projectName) }></div>
 }
 

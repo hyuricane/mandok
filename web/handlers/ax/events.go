@@ -41,6 +41,13 @@ func getEvents(c echo.Context) error {
 			if !ok {
 				return nil
 			}
+			if event.Type == "updateStatus" || event.Action == "updateStatus" {
+				if _, err = c.Response().Writer.Write([]byte("event: updateStatus\ndata: {}\n\n")); err != nil {
+					return err
+				}
+				c.Response().Flush()
+				continue
+			}
 			if _, err = c.Response().Writer.Write([]byte("event: " + event.Type + "\ndata: ")); err != nil {
 				return err
 			}
@@ -51,7 +58,7 @@ func getEvents(c echo.Context) error {
 				return err
 			}
 			if event.Type == "container" && (event.Action == "start" || event.Action == "die") {
-				if _, err = c.Response().Writer.Write([]byte("event: updateStatus\n\n")); err != nil {
+				if _, err = c.Response().Writer.Write([]byte("event: updateStatus\ndata: {}\n\n")); err != nil {
 					return err
 				}
 			}

@@ -75,6 +75,10 @@ templ EventList(projectName string) {
 		$data.source.addEventListener('builder', (e) => {
 			$dispatch('builder', e.data);
 		});
+		$data.source.addEventListener('updateStatus', (e) => {
+			window.dispatchEvent(new CustomEvent('updateStatus'));
+			window.dispatchEvent(new CustomEvent('update-status'));
+		});
 		$data.source.onmessage = (e) => {
 			$dispatch('message', e.data);
 		};
@@ -92,6 +96,7 @@ templ EventList(projectName string) {
 			template.innerHTML = $event.detail.trim();
 			$el.append(template.content);
 		"
+		@update-status.window={ fmt.Sprintf("if (window.Alpine && window.Alpine.$ajax) { window.Alpine.$ajax('/ax/project/%s/status', { target: 'project-status' }); }", projectName) }
 		class="fixed inset-0 opacity-50 pointer-events-none z-10 p-4"
 	></ul>
 }
