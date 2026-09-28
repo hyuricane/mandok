@@ -97,7 +97,6 @@ templ EventList(projectName string) {
 			$el.append(template.content);
 		"
 		@update-status.window={ fmt.Sprintf("if (window.Alpine && window.Alpine.$ajax) { window.Alpine.$ajax('/ax/project/%s/status', { target: 'project-status' }); }", projectName) }
-		class="fixed inset-0 opacity-50 pointer-events-none z-10 p-4"
+		class="mt-12 fixed inset-0 opacity-50 pointer-events-none z-10 p-4"
 	></ul>
 }
-
