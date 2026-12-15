@@ -48,8 +48,16 @@ templ EventList(projectName string) {
 	<ul
 		x-data="{
 			source: null,
-			destroy: () => { $data.source?.close() },
-			appendOrReplace: (html) => {
+			closeSource() {
+				if (this.source) {
+					this.source.close();
+					this.source = null;
+				}
+			},
+			destroy() {
+				this.closeSource();
+			},
+			appendOrReplace(html) {
 				const template = document.createElement('template');
 				template.innerHTML = html.trim();
 				const newEl = template.content.firstElementChild;
@@ -61,42 +69,43 @@ templ EventList(projectName string) {
 						return;
 					}
 				}
-				$el.append(template.content);
+				this.$el.append(template.content);
 			}
 		}"
 		x-init={ fmt.Sprintf(`
-		$data.source = new EventSource('/project/%s/events');
-		$data.source.addEventListener('container', (e) => {
+		source = new EventSource('/project/%s/events');
+		source.addEventListener('container', (e) => {
 			$dispatch('container', e.data);
 		});
-		$data.source.addEventListener('image', (e) => {
+		source.addEventListener('image', (e) => {
 			$dispatch('image', e.data);
 		});
-		$data.source.addEventListener('builder', (e) => {
+		source.addEventListener('builder', (e) => {
 			$dispatch('builder', e.data);
 		});
-		$data.source.addEventListener('updateStatus', (e) => {
+		source.addEventListener('updateStatus', (e) => {
 			window.dispatchEvent(new CustomEvent('updateStatus'));
 			window.dispatchEvent(new CustomEvent('update-status'));
 		});
-		$data.source.onmessage = (e) => {
+		source.onmessage = (e) => {
 			$dispatch('message', e.data);
 		};
     `, projectName) }
 		id="event-list"
+		@pagehide.window="closeSource()"
+		@beforeunload.window="closeSource()"
 		@container.window="
 			const template = document.createElement('template');
 			template.innerHTML = $event.detail.trim();
 			$el.append(template.content);
 		"
-		@image.window="$data.appendOrReplace($event.detail)"
-		@builder.window="$data.appendOrReplace($event.detail)"
+		@image.window="appendOrReplace($event.detail)"
+		@builder.window="appendOrReplace($event.detail)"
 		@message.window="
 			const template = document.createElement('template');
 			template.innerHTML = $event.detail.trim();
 			$el.append(template.content);
 		"
-		@update-status.window={ fmt.Sprintf("if (window.Alpine && window.Alpine.$ajax) { window.Alpine.$ajax('/project/%s/status', { target: 'project-status' }); }", projectName) }
 		class="mt-12 fixed inset-0 opacity-50 pointer-events-none z-10 p-4"
 	></ul>
 }

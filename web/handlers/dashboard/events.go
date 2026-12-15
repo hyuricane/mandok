@@ -23,9 +23,12 @@ func getEvents(c echo.Context) error {
 	c.Response().Header().Set("Content-Type", "text/event-stream")
 	c.Response().Header().Set("Cache-Control", "no-cache")
 	c.Response().Header().Set("Connection", "keep-alive")
-	c.Response().Header().Set("Transfer-Encoding", "chunked")
 	c.Response().Header().Set("X-Accel-Buffering", "no")
 	c.Response().WriteHeader(200)
+	if _, err = c.Response().Writer.Write([]byte(": connected\n\n")); err != nil {
+		return err
+	}
+	c.Response().Flush()
 	keepAlive := time.NewTicker(30 * time.Second)
 	defer keepAlive.Stop()
 
