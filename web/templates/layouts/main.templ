@@ -10,10 +10,10 @@ templ Main(title string, breadcrumbs ...components.Breadcrumb) {
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<title>{ title }</title>
+			<script defer src={ AssetPath("src/index.js") }></script>
+			<script defer src="/static/alpine-data.js"></script>
 			<script defer src="https://cdn.jsdelivr.net/npm/@imacrayon/alpine-ajax@0.12.4/dist/cdn.min.js"></script>
 			<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-			<script src={ AssetPath("src/index.js") }></script>
-			<script src="/static/alpine-data.js"></script>
 			for _, css := range AssetCSS("src/index.js") {
 				<link href={ css } rel="stylesheet"/>
 			}
