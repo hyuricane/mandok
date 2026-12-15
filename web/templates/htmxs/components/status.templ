@@ -28,8 +28,10 @@ templ Statuses(projectName string, projectStats map[string]compose.ServiceStatus
 						<td class="px-6 py-2 whitespace-nowrap">{fmt.Sprintf("%d/%d", v.Running, v.Expected)}</td>
 						<td class="px-6 py-2 whitespace-nowrap">{v.State}</td>
 						<td class="px-6 py-2 whitespace-nowrap">
-							if v.Route != "" {
-							<a href={templ.SafeURL("//" + v.Route)} target="_blank" class="text-blue-500 hover:underline">{v.Route}</a> | 
+							if len(v.Routes) > 0 {
+							for _, route := range v.Routes {
+							<a href={templ.SafeURL("//" + route)} target="_blank" class="text-blue-500 hover:underline">{route}</a> |
+							}
 							<a href={templ.SafeURL(path.Join("/hx", "project", projectName, "route", n))} hx-get={path.Join("/hx", "project", projectName, "route", n)} hx-target="#page" hx-push-url="true" class="text-blue-500 hover:underline mr-2">Edit</a>
 							} else {
 								<a href={templ.SafeURL(path.Join("/hx", "project", projectName, "route", n))} hx-get={path.Join("/hx", "project", projectName, "route", n)} hx-target="#page" hx-push-url="true" class="text-blue-500 hover:underline mr-2">Add Route</a>

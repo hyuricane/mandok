@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -38,71 +39,13 @@ type ServiceStatus struct {
 	Expected  int               `json:"Expected"`
 	Running   int               `json:"Running"`
 	ExitCode  int               `json:"ExitCode"`
-	Route     string            `json:"Route,omitempty"`
+	Routes    []string          `json:"Route,omitempty"`
 	Ports     []string          `json:"Ports,omitempty"`
 	ImageTags []ImageTagHistory `json:"ImageTags,omitempty"`
 }
 
 func GetStatus(projectDir string, services ...string) (map[string]ServiceStatus, error) {
 	retval := map[string]ServiceStatus{}
-	// prj, err := GetProject(projectDir, false)
-	// if err != nil {
-	// 	return nil, err
-	// }
-	// for k, v := range prj.Services {
-	// 	ss := ServiceStatus{
-	// 		Name: k,
-	// 	}
-	// 	if imageI, ok := v["image"]; ok {
-	// 		ss.Image = imageI.(string)
-	// 	}
-	// 	if labelsI, ok := v["labels"]; ok {
-	// 		var labels map[string]interface{}
-	// 		switch ls := labelsI.(type) {
-	// 		case map[string]interface{}:
-	// 			labels = ls
-	// 		case []string:
-	// 			labels = map[string]interface{}{}
-	// 			for _, l := range ls {
-	// 				parts := strings.Split(l, "=")
-	// 				if len(parts) != 2 {
-	// 					continue
-	// 				}
-	// 				labels[parts[0]] = parts[1]
-	// 			}
-	// 		default:
-	// 			continue
-	// 		}
-	// 		if len(labels) == 0 {
-	// 			log.Printf("[WARNING] labels is not map[string]interface{} %v", labelsI)
-	// 			continue
-	// 		}
-	// 		if route, ok := labels["traefik.http.routers."+prj.Name+"_"+k+".rule"]; ok {
-	// 			ss.Route = route.(string)
-	// 			ss.Route = strings.TrimPrefix(ss.Route, "Host(`")
-	// 			ss.Route = strings.TrimSuffix(ss.Route, "`)")
-	// 		}
-	// 	}
-
-	// 	if deployI, ok := v["deploy"]; ok {
-	// 		if deployM, ok := deployI.(map[string]interface{}); ok {
-	// 			if replicasI, ok := deployM["replicas"]; ok {
-	// 				switch replicas := replicasI.(type) {
-	// 				case int:
-	// 					ss.Expected = replicas
-	// 				case float64:
-	// 					ss.Expected = int(replicas)
-	// 				case string:
-	// 					ss.Expected, err = strconv.Atoi(replicas)
-	// 					if err != nil {
-	// 						ss.Expected = 1
-	// 					}
-	// 				}
-	// 			}
-	// 		}
-	// 	}
-	// 	retval[k] = ss
-	// }
 
 	ctx := context.Background()
 	project, err := LoadProject(ctx, projectDir)
@@ -146,7 +89,14 @@ func GetStatus(projectDir string, services ...string) (map[string]ServiceStatus,
 		}
 		if v.Labels != nil {
 			if route, ok := v.Labels["traefik.http.routers."+project.Name+"_"+k+".rule"]; ok {
-				ss.Route = strings.TrimPrefix(strings.TrimSuffix(route, "`)"), "Host(`")
+				re := regexp.MustCompile("Host\\(`(.*?)`\\)")
+				routes := []string{}
+				for _, match := range re.FindAllStringSubmatch(route, -1) {
+					if len(match) == 2 {
+						routes = append(routes, match[1])
+					}
+				}
+				ss.Routes = routes
 			}
 		}
 		retval[k] = ss

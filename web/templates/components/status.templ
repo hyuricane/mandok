@@ -24,8 +24,12 @@ templ Statuses(projectName string, projectStats map[string]compose.ServiceStatus
           <td>{v.Image}</td>
           <td>{fmt.Sprintf("%d/%d", v.Running, v.Expected)}</td>
           <td>{v.State}</td>
-          <td><a href={templ.SafeURL("//" + v.Route)} target="_blank">{v.Route}</a></td>
-            <td>
+          <td>
+            for _, route := range v.Routes {
+            <a href={templ.SafeURL("//" + route)} target="_blank">{route}</a>
+            }
+          </td>
+          <td>
               <a href={templ.SafeURL(path.Join("/", "project", projectName, "service", n, "edit"))}>Edit</a> | 
           if v.State == "running" {
             <a x-target="_none" href={templ.SafeURL(path.Join("/", "project", projectName, "service", n, "stop"))}>Stop</a> | 

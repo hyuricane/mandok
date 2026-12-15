@@ -220,9 +220,11 @@ templ Statuses(projectName string, projectStats map[string]compose.ServiceStatus
 						</td>
 						<td class="px-6 py-2 break-normal">
 							<div class="flex flex-col">
-							if v.Route != "" {
+							if len(v.Routes) > 0 {
 								<div class="flex flex-row">
-									<a href={ templ.SafeURL("//" + v.Route) } target="_blank" class="text-blue-500 hover:underline">{ v.Route }</a>
+									for _, route := range v.Routes {
+										<a href={ templ.SafeURL("//" + route) } target="_blank" class="text-blue-500 hover:underline">{ route }</a>
+									}
 									<a
 										href={ templ.SafeURL(path.Join("/ax", "project", projectName, "route", v.Name)) }
 										x-target="page"
