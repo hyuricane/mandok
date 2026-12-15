@@ -1,3 +1,40 @@
+if (!window.history.state || !window.history.state.__ajax) {
+  window.history.replaceState({ ...(window.history.state || {}), __ajax: true }, '', window.location.href);
+}
+
+window.addEventListener('popstate', async (event) => {
+  if (!event.state || !event.state.__ajax) {
+    return;
+  }
+  event.stopImmediatePropagation();
+
+  const page = document.getElementById('page');
+  const bodyData = window.Alpine && typeof window.Alpine.$data === 'function'
+    ? window.Alpine.$data(document.body)
+    : null;
+  if (!page || !bodyData || typeof bodyData.$ajax !== 'function') {
+    window.location.reload();
+    return;
+  }
+
+  try {
+    await bodyData.$ajax(window.location.href, {
+      target: 'page',
+      sync: true,
+      history: false,
+    });
+    const updatedPage = document.getElementById('page');
+    if (updatedPage?.dataset.source) {
+      const resolved = new URL(updatedPage.dataset.source, window.location.origin);
+      if (resolved.pathname === '/login') {
+        window.location.href = resolved.href;
+      }
+    }
+  } catch {
+    window.location.reload();
+  }
+}, true);
+
 window.addEventListener('alpine:init', () => {
   Alpine.data('projectContentEdit', (project, format, value) => ({
     project,
@@ -8,6 +45,9 @@ window.addEventListener('alpine:init', () => {
       this.$watch('format', async format => {
         await window.initMonacoEditor('project-detail', format, 'docker-compose')
       });
+    },
+    destroy() {
+      window.disposeMonacoEditor?.();
     },
     submit() {
       console.log('project content edit submitted');
@@ -26,8 +66,8 @@ window.addEventListener('alpine:init', () => {
         method: 'POST',
         body,
         target: 'page',
-      }).then(() => {
-        window.history.replaceState({}, '', '/project/' + this.project)
+        sync: true,
+        history: 'replace',
       })
     }
   }));
@@ -41,6 +81,9 @@ window.addEventListener('alpine:init', () => {
       this.$watch('format', async format => {
         await window.initMonacoEditor('service-detail', format, 'service')
       });
+    },
+    destroy() {
+      window.disposeMonacoEditor?.();
     },
     submit() {
       console.log('service content edit submitted');
@@ -59,8 +102,8 @@ window.addEventListener('alpine:init', () => {
         method: 'POST',
         body,
         target: 'page',
-      }).then(() => {
-        window.history.replaceState({}, '', '/project/' + this.project)
+        sync: true,
+        history: 'replace',
       })
     }
   }))
