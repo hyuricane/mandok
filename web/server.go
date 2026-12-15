@@ -8,9 +8,7 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 	"inovasiriset.co.id/docker/manager/conf"
 	apiHandlers "inovasiriset.co.id/docker/manager/web/handlers/api/v1"
-	"inovasiriset.co.id/docker/manager/web/handlers/ax"
 	"inovasiriset.co.id/docker/manager/web/handlers/dashboard"
-	"inovasiriset.co.id/docker/manager/web/handlers/hx"
 	"inovasiriset.co.id/docker/manager/web/middlewares"
 	"inovasiriset.co.id/docker/manager/web/templates/layouts"
 )
@@ -57,8 +55,6 @@ func ListenHttp(statics map[string][]fs.FS) error {
 		layouts.SetStaticFS(staticFsys...)
 	}
 	dashboard.RouteDashboard(app.Group(""))
-	hx.RouteDashboard(app.Group("/hx"))
-	ax.RouteDashboard(app.Group("/ax"))
 
 	apiHandlers.RouteDocker(app.Group("/api/docker", middlewares.MiddlewareAuth()))
 	apiHandlers.RouteCompose(app.Group("/api/compose", middlewares.MiddlewareAuth()))

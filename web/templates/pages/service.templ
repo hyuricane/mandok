@@ -1,63 +1,97 @@
 package pages
 
-import "path"
-import "inovasiriset.co.id/docker/manager/web/templates/layouts"
-import "inovasiriset.co.id/docker/manager/web/templates/components"
+import (
+	"fmt"
+	"inovasiriset.co.id/docker/manager/web/templates/components"
+	"inovasiriset.co.id/docker/manager/web/templates/layouts"
+	"path"
+	"strconv"
+)
 
-templ Service(projectName string, serviceName string, service string, format string, err error) {
+func serviceTitle(projectName, serviceName string) string {
+	if serviceName != "" {
+		return projectName + " - " + serviceName
+	} else {
+		return projectName + " - New Service"
+	}
+}
+
+templ contentService(projectName, serviceName string, service string, format string, err error) {
+	if service != "" {
+		<h1 class="text-3xl font-bold mb-4">Edit Service: { serviceName }</h1>
+	} else {
+		<h1 class="text-3xl font-bold mb-4">New Service</h1>
+	}
 	{{
-		var selfUrl string
-		if service != "" {
-			selfUrl = path.Join("/", "project", projectName, "service", serviceName, "edit")
-		} else {
-			selfUrl = path.Join("/", "project", projectName, "service-new")
+		if format == "" {
+			format = "json"
 		}
 	}}
-	@layouts.MainLayout(projectName + "-" + serviceName) {
-		@components.Breadcrumbs([]components.Breadcrumb{
-			{Text: "Home", Link: "/"},
-			{Text: projectName, Link: path.Join("/project", projectName)},
-			{Text: serviceName},
-		}...)
+	<form
+		x-target="page"
+		x-target.push="page"
+		method="POST"
+		x-data={ fmt.Sprintf("serviceContentEdit('%s', '%s', '%s', %s)", projectName, serviceName, format, strconv.Quote(service)) }
+		@submit.prevent="submit()"
+		class="container p-4"
+	>
 		if serviceName == "" {
-			<h1>New Service</h1>
-		} else {
-			<h1>Edit Service: { serviceName }</h1>
+			<label for="service-name" class="block text-gray-700 text-sm font-bold mb-2">Name: </label>
+			<input id="service-name" name="name" type="text" class="shadow appearance-none border rounded py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required/>
 		}
-		<form x-data method="post" action={ templ.SafeURL(path.Join("/", "project", projectName, "service", serviceName, "edit")) }>
-			if serviceName == "" {
-				<label for="service-name">
-					Name: 
-					<input id="service-name" name="name" type="text"/>
+		@components.Error(err, "service-error")
+		<div class="flex justify-between">
+			<div class="flex space-x-4">
+				<label class="flex items-center space-x-2">
+					<input
+						type="radio"
+						name="format"
+						value="yaml"
+						x-model="format"
+						class="rounded-full border-gray-300 focus:ring-2 focus:ring-blue-300"
+					/>YAML
 				</label>
-				<br/>
-			}
-			if err != nil {
-				<span style="color: red;">{ err.Error() }</span>
-				<br/>
-			}
-			<input id="service-detail-format" x-sync type="hidden" name="format" value={ format }/>
-			switch (format) {
-				case "yaml":
-					<span id="service-detail-format-yaml" x-sync>yaml</span>
-					<a id="service-detail-format-json" x-sync x-target="service-detail" href={ templ.SafeURL(selfUrl + "?format=json") }>json</a>
-				case "json":
-					<a id="service-detail-format-yaml" x-sync x-target="service-detail" href={ templ.SafeURL(selfUrl + "?format=yaml") }>yaml</a>
-					<span id="service-detail-format-json" x-sync>json</span>
-			}
-			:
-			<br/>
-			<textarea id="service-detail" name="content" x-merge="update">
-				if service != "" {
-					{ service }
-				} else if format  == "json" {
-					{ "{}" }
-				}
-			</textarea>
-			<br/>
-			<button type="submit">Submit</button>
-		</form>
-		<br/>
-		<a href={ templ.SafeURL(path.Join("/", "project", projectName, "route", serviceName)) }>Edit Route</a>
+				<label class="flex items-center space-x-2">
+					<input
+						type="radio"
+						name="format"
+						value="json"
+						x-model="format"
+						class="rounded-full border-gray-300 focus:ring-2 focus:ring-blue-300"
+					/>JSON
+				</label>
+			</div>
+			<button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Submit</button>
+		</div>
+		<div id="service-detail" class="h-screen resize-y overflow-y-auto mt-2 overflow-x-visible"></div>
+	</form>
+}
+
+templ Service(layout bool, projectName string, serviceName string, service string, format string, err error) {
+	{{
+		var breadcrumbs []components.Breadcrumb
+		breadcrumbs = append(breadcrumbs, components.Breadcrumb{Text: "Home", Link: "/"})
+		breadcrumbs = append(breadcrumbs, components.Breadcrumb{Text: projectName, Link: path.Join("/project", projectName)})
+		var title string
+		if serviceName != "" {
+			breadcrumbs = append(breadcrumbs, components.Breadcrumb{Text: serviceName, Link: path.Join("/project", projectName, "service", serviceName, "edit")})
+			breadcrumbs = append(breadcrumbs, components.Breadcrumb{Text: "Route"})
+			title = projectName + " - " + serviceName
+		} else {
+			breadcrumbs = append(breadcrumbs, components.Breadcrumb{Text: "New Service"})
+			title = projectName + " - New Service"
+		}
+	}}
+	if layout {
+		@layouts.Main(title, breadcrumbs...) {
+			<div id="page" x-sync class="container p-4">
+				@contentService(projectName, serviceName, service, format, err)
+			</div>
+		}
+		{{ return }}
 	}
+	@components.Breadcrumbs(breadcrumbs...)
+	<div id="page" x-sync class="container p-4">
+		@contentService(projectName, serviceName, service, format, err)
+	</div>
 }

@@ -12,10 +12,6 @@
   margin-right: 1%;
 }
 
-#page-load-indicator.htmx-indicator.htmx-request {
-  opacity: 0.5;
-}
-
 .event {
   display: block;
   font-family: 'Courier New', Courier, monospace;

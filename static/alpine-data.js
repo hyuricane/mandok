@@ -22,12 +22,12 @@ window.addEventListener('alpine:init', () => {
       if (editor) {
         body[this.format] = editor.getValue()
       }
-      this.$ajax('/ax/project/' + this.project + '/edit', {
+      this.$ajax('/project/' + this.project + '/edit', {
         method: 'POST',
         body,
         target: 'page',
       }).then(() => {
-        window.history.replaceState({}, '', '/ax/project/' + this.project)
+        window.history.replaceState({}, '', '/project/' + this.project)
       })
     }
   }));
@@ -55,12 +55,12 @@ window.addEventListener('alpine:init', () => {
       if (editor) {
         body[this.format] = editor.getValue()
       }
-      this.$ajax('/ax/project/' + this.project + '/service/' + this.service + '/edit', {
+      this.$ajax('/project/' + this.project + '/service/' + this.service + '/edit', {
         method: 'POST',
         body,
         target: 'page',
       }).then(() => {
-        window.history.replaceState({}, '', '/ax/project/' + this.project)
+        window.history.replaceState({}, '', '/project/' + this.project)
       })
     }
   }))

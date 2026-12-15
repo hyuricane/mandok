@@ -1,15 +1,15 @@
-package ax
+package dashboard
 
 import (
 	"github.com/labstack/echo/v4"
 	"inovasiriset.co.id/docker/manager/app/lib/compose"
-	"inovasiriset.co.id/docker/manager/web/templates/axs/components"
+	"inovasiriset.co.id/docker/manager/web/templates/components"
 )
 
 func envs(c echo.Context) error {
 	isAx := c.Request().Header.Get("X-Alpine-Request") == "true"
 	if !isAx {
-		return c.Redirect(302, "/ax")
+		return c.Redirect(302, "/")
 	}
 
 	projectName := c.Param("project")
@@ -19,8 +19,8 @@ func envs(c echo.Context) error {
 	}
 	projectDir := compose.HasProject(projectName)
 	if projectDir == "" {
-		c.Response().Header().Add("X-Alpine-Redirect", "/ax/")
-		return c.Redirect(302, "/ax/")
+		c.Response().Header().Add("X-Alpine-Redirect", "/")
+		return c.Redirect(302, "/")
 	}
 	project, err := compose.GetProject(projectDir, true)
 	if err != nil {
@@ -43,7 +43,7 @@ func envs(c echo.Context) error {
 func setEnv(c echo.Context) error {
 	isAx := c.Request().Header.Get("X-Alpine-Request") == "true"
 	if !isAx {
-		return c.Redirect(302, "/ax")
+		return c.Redirect(302, "/")
 	}
 	projectName := c.Param("project")
 	projectDir := compose.HasProject(projectName)
@@ -51,7 +51,7 @@ func setEnv(c echo.Context) error {
 	value := c.FormValue("value")
 	envs := c.FormValue("envs")
 	if projectDir == "" {
-		return c.Redirect(302, "/ax/")
+		return c.Redirect(302, "/")
 	}
 	envVals, err := compose.ReadEnvFile(projectDir, false)
 	if err != nil {
@@ -86,7 +86,7 @@ func setEnvSecret(c echo.Context) error {
 	name := c.Param("name")
 	projectDir := compose.HasProject(projectName)
 	if projectDir == "" {
-		return c.Redirect(302, "/ax/")
+		return c.Redirect(302, "/")
 	}
 	err := compose.SetEnvSecret(projectDir, name, true)
 	maskedEnvVals, _ := compose.ReadEnvFile(projectDir, true)
@@ -98,7 +98,7 @@ func deleteEnv(c echo.Context) error {
 	name := c.Param("name")
 	projectDir := compose.HasProject(projectName)
 	if projectDir == "" {
-		return c.Redirect(302, "/ax/")
+		return c.Redirect(302, "/")
 	}
 	envVals, err := compose.ReadEnvFile(projectDir, false)
 	if err != nil {

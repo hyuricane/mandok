@@ -1,18 +1,18 @@
-package ax
+package dashboard
 
 import (
 	"time"
 
 	"github.com/labstack/echo/v4"
 	"inovasiriset.co.id/docker/manager/app/lib/compose"
-	"inovasiriset.co.id/docker/manager/web/templates/axs/components"
+	"inovasiriset.co.id/docker/manager/web/templates/components"
 )
 
 func getEvents(c echo.Context) error {
 	projectName := c.Param("project")
 	projectDir := compose.HasProject(projectName)
 	if projectDir == "" {
-		return c.Redirect(302, "/ax/")
+		return c.Redirect(302, "/")
 	}
 	ch, cancel, err := compose.EventStreams(projectDir)
 	if err != nil {

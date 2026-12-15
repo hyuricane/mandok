@@ -32,13 +32,13 @@ templ Envs(projectName string, envVals []compose.EnvVal, err error) {
 						<td class="font-mono text-xs md:text-sm text-slate-600 px-6 py-2 break-all select-all">{ v.Val }</td>
 						<td class="px-6 py-2 whitespace-nowrap">
 							<a
-								href={ templ.SafeURL(path.Join("/ax", "project", projectName, "envs", "delete", v.Key)) }
+								href={ templ.SafeURL(path.Join("/project", projectName, "envs", "delete", v.Key)) }
 								x-target="project-envs"
 								@ajax:before={ fmt.Sprintf(`confirm("delete %s env var?") || $event.preventDefault()`, v.Key) }
 								class="text-red-500 hover:underline mr-2"
 							>delete</a>
 							<a
-								href={ templ.SafeURL(path.Join("/ax", "project", projectName, "envs", "secret", v.Key)) }
+								href={ templ.SafeURL(path.Join("/project", projectName, "envs", "secret", v.Key)) }
 								x-target="project-envs"
 								@ajax:before={ fmt.Sprintf(`confirm("make %s env var secret?") || $event.preventDefault()`, v.Key) }
 								class="text-blue-500 hover:underline"
@@ -61,14 +61,14 @@ templ Envs(projectName string, envVals []compose.EnvVal, err error) {
 									value: $refs.envValueInput.value
 								}, 
 								target: "project-envs",
-							})`, path.Join("/ax", "project", projectName, "envs")) }
+							})`, path.Join("/project", projectName, "envs")) }
 							class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
 						>+</button>
 					</td>
 				</tr>
 				<tr>
 					<td colspan="3">
-						<form action={ templ.SafeURL(path.Join("/ax", "project", projectName, "envs")) } method="post" x-target="project-envs">
+						<form action={ templ.SafeURL(path.Join("/project", projectName, "envs")) } method="post" x-target="project-envs">
 							<textarea id="plain_envs" name="envs" class="font-mono text-xs md:text-sm border rounded px-2 py-1 w-full" rows="10" placeholder="KEY=VALUE"></textarea>
 							<button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">add all</button>
 						</form>

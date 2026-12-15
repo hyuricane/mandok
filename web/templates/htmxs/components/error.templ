@@ -1,7 +1,0 @@
-package components
-
-templ Error(err error, id string) {
-  if err != nil {
-    <span id={id} hx-swap-oob="true" class="text-red-500 text-sm block">{err.Error()}</span>
-  }
-}
